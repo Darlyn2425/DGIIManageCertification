@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manage Certification – DGII</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Tu CSS -->
+  <link rel="stylesheet" href="./styles.v1.5.css">
+</head>
+
+<body>
+  <!-- TOPBAR -->
+  <nav class="navbar topbar navbar-expand-lg sticky-top">
+    <div class="container-fluid px-3">
+      <a class="navbar-brand d-flex align-items-center gap-2 text-white" href="#">
+        <span class="brand-badge"><i class="bi bi-shield-check"></i></span>
+        <span class="fw-bold">Certification Manager</span>
+        <span class="badge badge-soft ms-2">DGII</span>
+      </a>
+
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="pill muted">
+          <i class="bi bi-building"></i>
+          Caso: <strong id="caseLabel" class="ms-1">RNC 131179037</strong>
+        </span>
+        <button class="btn btn-sm btn-outline-soft" id="btnRefresh">
+          <i class="bi bi-arrow-clockwise"></i> Refrescar
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="container-fluid">
+    <div class="row g-0">
+      <!-- SIDEBAR -->
+      <aside class="col-12 col-lg-3 col-xl-2 sidebar p-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <div class="fw-bold">Proceso de Certificación</div>
+            <div class="mini">15 pasos · controlado desde Manage</div>
+          </div>
+          <span class="pill success" id="overallStatus"><i class="bi bi-check-circle"></i> Activo</span>
+        </div>
+
+        <div class="mt-3" id="stepsList"></div>
+      </aside>
+
+      <!-- MAIN -->
+      <main class="col-12 col-lg-9 col-xl-10 p-3 p-lg-4">
+        <!-- HEADER PANEL -->
+        <div class="panel p-3 p-lg-4 mb-3">
+          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h4 class="m-0" id="stepTitle">Registrado</h4>
+                <span class="pill muted" id="stepStatusPill"><i class="bi bi-dot"></i> PENDING</span>
+              </div>
+              <div class="mini mt-1" id="stepSubtitle">Estado inicial de la postulación</div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <span class="pill success" id="loadedPill" style="display:none;">
+                <i class="bi bi-check2-circle"></i>
+                Cargados <strong id="loadedCount" class="ms-1">0</strong> registros
+              </span>
+              <button class="btn btn-outline-soft" id="btnReset">
+                <i class="bi bi-arrow-counterclockwise"></i> Reiniciar Paso
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- UPLOAD + ACTIONS + GRID -->
+        <div class="row g-3">
+          <!-- LEFT: UPLOAD + ACTIONS -->
+          <div class="col-12 col-xl-4">
+            <div class="panel p-3 p-lg-4">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                  <div class="fw-bold">Cargar Datos de Certificación</div>
+                  <div class="mini">Excel DGII + Certificado P12</div>
+                </div>
+                <span class="badge badge-soft">Manage</span>
+              </div>
+              <div id="excelOnlyBlock">
+
+
+              <div class="mb-3">
+                <label class="form-label">Excel oficial DGII (set)</label>
+                <input class="form-control" type="file" id="excelFile" accept=".xlsx,.xls">
+                <div class="mini mt-1">Sube el Excel DGII para este paso (si aplica).</div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">Certificado (.p12)</label>
+                <input class="form-control" type="file" id="p12File" accept=".p12,.pfx">
+                <div class="mini mt-1">El servidor firmará los XML con este certificado (backend).</div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">Password del certificado</label>
+                <input class="form-control" type="password" id="p12Password" placeholder="••••••••">
+                <div class="mini mt-1">No lo guardes en BD si no es necesario.</div>
+              </div>
+
+              <div class="d-grid gap-2">
+                <button class="btn btn-accent" id="btnUpload">
+                  <i class="bi bi-cloud-arrow-up"></i> Cargar Archivos
+                </button>
+                <button class="btn btn-outline-soft" id="btnImportExcel">
+                  <i class="bi bi-file-earmark-spreadsheet"></i> Importar Excel (Leer y generar JSON)
+                </button>
+              </div>
+              </div>
+
+
+              <hr class="divider">
+
+              <div class="fw-bold mb-2">Acciones</div>
+              <div class="d-grid gap-2">
+                <button class="btn btn-accent" id="btnRunAll">
+                  <i class="bi bi-play-circle"></i> Ejecutar Paso (Generar + Firmar + Enviar)
+                </button>
+                <button class="btn btn-outline-soft" id="btnRunFailed">
+                  <i class="bi bi-arrow-repeat"></i> Reintentar Solo Rechazados
+                </button>
+              </div>
+
+              <div class="mt-3 mini" id="actionLog">Estado: esperando acciones…</div>
+            </div>
+          </div>
+
+          <!-- RIGHT: GRID -->
+          <div class="col-12 col-xl-8">
+            <div class="panel p-3 p-lg-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <div class="fw-bold">Set de Pruebas</div>
+                  <div class="mini">Resultados por comprobante (cards)</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <button class="btn btn-outline-soft btn-sm" id="btnDownloadAll" disabled>
+                    <i class="bi bi-file-zip"></i> Descargar todos (ZIP JSON)
+                  </button>
+
+                  <select class="form-select form-select-sm w-auto" id="filterStatus">
+                    <option value="ALL">Todos</option>
+                    <option value="ACCEPTED">Aceptado</option>
+                    <option value="WARNING">Aceptado Condicional</option>
+                    <option value="REJECTED">Rechazado</option>
+                    <option value="PENDING">Pendiente</option>
+                  </select>
+
+                  <input class="form-control form-control-sm w-auto" id="searchBox" placeholder="Buscar eNCF / RNC / Tipo">
+                </div>
+              </div>
+
+              <!-- Grid: vacío por defecto -->
+              <div id="batchGrid" class="grid-25"></div>
+
+              <div class="mini mt-3" id="gridFooter"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: DGII RESPONSE -->
+  <div class="modal fade" id="dgiiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title m-0">Detalles de la Respuesta DGII</h5>
+            <div class="mini" id="modalSubtitle">Comprobante</div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="card-soft p-3">
+                <div class="fw-bold mb-2">Información del Comprobante</div>
+                <div class="mini">Tipo: <span id="mTipo" class="text-white"></span></div>
+                <div class="mini">eNCF: <span id="mEncf" class="text-white"></span></div>
+                <div class="mini">RNC: <span id="mRnc" class="text-white"></span></div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="card-soft p-3">
+                <div class="fw-bold mb-2">Respuesta DGII</div>
+                <div class="mini">Estado: <span id="mEstado" class="text-white"></span></div>
+                <div class="mini">Código: <span id="mCodigo" class="text-white"></span></div>
+                <div class="mini">TrackId: <span id="mTrack" class="text-white"></span></div>
+                <div class="mini">Fecha Recepción: <span id="mFecha" class="text-white"></span></div>
+                <div class="mini">Secuencia Utilizada: <span id="mSecuencia" class="text-white"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-soft p-3 mt-3">
+            <div class="fw-bold mb-2">Mensajes</div>
+            <div id="mMensajes" class="mini"></div>
+          </div>
+
+          <div class="mt-3 d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-soft btn-sm" id="btnDownloadXML">
+              <i class="bi bi-download"></i> Descargar JSON
+            </button>
+            <button class="btn btn-outline-soft btn-sm" id="btnDownloadResp">
+              <i class="bi bi-filetype-json"></i> Descargar respuesta (JSON)
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline-soft" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- ✅ Librerías para leer Excel y crear ZIP -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <!-- Tu JS -->
+  <script src="./app.v1.5.js"></script>
+</body>
+</html>
